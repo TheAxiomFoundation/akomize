@@ -19,7 +19,7 @@ The first version focuses on:
 - a neutral document AST
 - Akoma Ntoso serialization using the generic `doc` root and `hcontainer` sections
 - PDF outline extraction via `pypdf`
-- heading parsing for bookmarked regulations like Colorado's TANF manual
+- generic outline profiles for bookmarked regulations and manuals
 
 ## Why this exists
 
@@ -40,10 +40,22 @@ Print a PDF outline:
 uv run akomize outline /path/to/document.pdf
 ```
 
+List available outline profiles:
+
+```bash
+uv run akomize profiles
+```
+
 Generate a skeleton Akoma Ntoso document from PDF bookmarks:
 
 ```bash
 uv run akomize skeleton /path/to/document.pdf --title "Colorado Works Program" > out.xml
+```
+
+Force a specific outline profile:
+
+```bash
+uv run akomize skeleton /path/to/document.pdf --title "Colorado Works Program" --profile numbered > out.xml
 ```
 
 ## Development
@@ -59,7 +71,9 @@ This is an early scaffold. It already supports:
 - a typed document model
 - Akoma Ntoso XML serialization
 - bookmark extraction from PDFs
-- Colorado-style regulation heading parsing
+- raw and numbered outline profiles
+- auto-detection between raw and numbered bookmark structures
+- Colorado compatibility as a thin profile alias
 
 It does not yet support:
 

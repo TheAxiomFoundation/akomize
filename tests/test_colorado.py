@@ -31,3 +31,4 @@ def test_sections_from_outline_preserves_hierarchy():
     assert len(sections[0].children) == 2
     assert sections[0].children[0].num == "3.606.1"
     assert sections[0].children[0].page_start == 51
+    assert sections[0].blocks == []

@@ -1,0 +1,260 @@
+from akomize.outline import outline_to_sections
+from akomize.pdf import OutlineItem, PositionedTable, table_from_raw_rows
+from akomize.profiles.generic import parse_numbered_heading
+
+
+def test_outline_to_sections_populates_blocks_from_page_ranges():
+    outline = [
+        OutlineItem(
+            title="Section 1. Parent",
+            page=1,
+            children=[
+                OutlineItem(title="1.1 Child A", page=2),
+                OutlineItem(title="1.2 Child B", page=3),
+            ],
+        )
+    ]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "Parent intro",
+            "Child A text",
+            "Child B text",
+        ],
+    )
+
+    assert sections[0].page_start == 1
+    assert sections[0].page_end == 1
+    assert [block.text for block in sections[0].blocks] == ["Parent intro"]
+
+    assert sections[0].children[0].page_start == 2
+    assert sections[0].children[0].page_end == 2
+    assert [block.text for block in sections[0].children[0].blocks] == ["Child A text"]
+
+    assert sections[0].children[1].page_start == 3
+    assert sections[0].children[1].page_end == 3
+    assert [block.text for block in sections[0].children[1].blocks] == ["Child B text"]
+
+
+def test_outline_to_sections_extends_last_sibling_to_document_end():
+    outline = [
+        OutlineItem(title="1.0 First", page=1),
+        OutlineItem(title="2.0 Second", page=3),
+    ]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "First page one",
+            "First page two",
+            "Second page one",
+            "Second page two",
+        ],
+    )
+
+    assert sections[0].page_end == 2
+    assert [block.text for block in sections[0].blocks] == [
+        "First page one",
+        "First page two",
+    ]
+
+    assert sections[1].page_end == 4
+    assert [block.text for block in sections[1].blocks] == [
+        "Second page one",
+        "Second page two",
+    ]
+
+
+def test_outline_to_sections_trims_prior_text_before_current_heading():
+    outline = [OutlineItem(title="3.606.1 Basic Cash Assistance", page=1)]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "3.605.5 Child Support Income",
+                    "Prior section text",
+                    "3.606.1 Basic Cash Assistance",
+                    "Current section text",
+                    "Current section line two",
+                ]
+            )
+        ],
+    )
+
+    assert [block.text for block in sections[0].blocks] == [
+        "Current section text\nCurrent section line two"
+    ]
+
+
+def test_outline_to_sections_splits_same_page_siblings():
+    outline = [
+        OutlineItem(title="1.0 First", page=1),
+        OutlineItem(title="2.0 Second", page=1),
+    ]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "1.0 First",
+                    "First body line",
+                    "2.0 Second",
+                    "Second body line",
+                ]
+            )
+        ],
+    )
+
+    assert sections[0].page_end == 1
+    assert [block.text for block in sections[0].blocks] == ["First body line"]
+    assert sections[1].page_end == 1
+    assert [block.text for block in sections[1].blocks] == ["Second body line"]
+
+
+def test_outline_to_sections_splits_same_page_parent_and_child():
+    outline = [
+        OutlineItem(
+            title="Section 1. Parent",
+            page=1,
+            children=[OutlineItem(title="1.1 Child", page=1)],
+        )
+    ]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "Section 1. Parent",
+                    "Parent intro",
+                    "1.1 Child",
+                    "Child body",
+                ]
+            )
+        ],
+    )
+
+    assert sections[0].page_end == 1
+    assert [block.text for block in sections[0].blocks] == ["Parent intro"]
+    assert sections[0].children[0].page_end == 1
+    assert [block.text for block in sections[0].children[0].blocks] == ["Child body"]
+
+
+def test_outline_to_sections_attaches_page_tables():
+    outline = [OutlineItem(title="1.0 First", page=1)]
+    table = table_from_raw_rows(
+        [
+            ["Header A", "Header B"],
+            ["x", "1"],
+        ]
+    )
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=["1.0 First\nFirst page one"],
+        page_tables_by_page=[[table]],
+    )
+
+    assert [type(block).__name__ for block in sections[0].blocks] == [
+        "Paragraph",
+        "Table",
+    ]
+    assert sections[0].blocks[1].rows[1].cells[0].text == "x"
+
+
+def test_outline_to_sections_drops_table_when_page_text_already_contains_it():
+    outline = [OutlineItem(title="1.0 First", page=1)]
+    table = table_from_raw_rows(
+        [
+            ["Header A", "Header B"],
+            ["x", "1"],
+        ]
+    )
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=["1.0 First\nHeader A Header B x 1"],
+        page_tables_by_page=[[table]],
+    )
+
+    assert [type(block).__name__ for block in sections[0].blocks] == ["Paragraph"]
+
+
+def test_outline_to_sections_filters_same_page_tables_by_heading_tops():
+    outline = [
+        OutlineItem(title="1.0 First", page=1),
+        OutlineItem(title="2.0 Second", page=1),
+    ]
+    first_table = table_from_raw_rows([["A", "B"], ["1", "2"]])
+    second_table = table_from_raw_rows([["C", "D"], ["3", "4"]])
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=["1.0 First\n2.0 Second"],
+        page_tables_by_page=[
+            [
+                PositionedTable(table=first_table, top=40, bottom=90),
+                PositionedTable(table=second_table, top=140, bottom=190),
+            ]
+        ],
+        page_heading_tops_by_page=[
+            {
+                "1.0 First": 10,
+                "2.0 Second": 100,
+            }
+        ],
+    )
+
+    assert [type(block).__name__ for block in sections[0].blocks] == ["Table"]
+    assert sections[0].blocks[0].rows[0].cells[0].text == "A"
+    assert [type(block).__name__ for block in sections[1].blocks] == ["Table"]
+    assert sections[1].blocks[0].rows[0].cells[0].text == "C"
+
+
+def test_outline_to_sections_filters_same_page_parent_child_tables_by_heading_tops():
+    outline = [
+        OutlineItem(
+            title="Section 1. Parent",
+            page=1,
+            children=[OutlineItem(title="1.1 Child", page=1)],
+        )
+    ]
+    parent_table = table_from_raw_rows([["P", "Q"], ["5", "6"]])
+    child_table = table_from_raw_rows([["R", "S"], ["7", "8"]])
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=["Section 1. Parent\n1.1 Child"],
+        page_tables_by_page=[
+            [
+                PositionedTable(table=parent_table, top=30, bottom=80),
+                PositionedTable(table=child_table, top=130, bottom=180),
+            ]
+        ],
+        page_heading_tops_by_page=[
+            {
+                "Section 1. Parent": 10,
+                "1.1 Child": 100,
+            }
+        ],
+    )
+
+    assert [type(block).__name__ for block in sections[0].blocks] == ["Table"]
+    assert sections[0].blocks[0].rows[0].cells[0].text == "P"
+    assert [type(block).__name__ for block in sections[0].children[0].blocks] == [
+        "Table"
+    ]
+    assert sections[0].children[0].blocks[0].rows[0].cells[0].text == "R"

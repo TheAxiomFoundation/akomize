@@ -111,12 +111,20 @@ def _serialize_section(parent: ET.Element, section: Section) -> None:
 
 def _serialize_meta(parent: ET.Element, document: Document) -> None:
     meta = ET.SubElement(parent, qname("meta"))
-    identification = ET.SubElement(meta, qname("identification"), {"source": "#akomize"})
+    identification = ET.SubElement(
+        meta,
+        qname("identification"),
+        {"source": "#akomize"},
+    )
 
     work = ET.SubElement(identification, qname("FRBRWork"))
     ET.SubElement(work, qname("FRBRthis"), {"value": _build_work_uri(document)})
     ET.SubElement(work, qname("FRBRuri"), {"value": _build_work_uri(document)})
-    ET.SubElement(work, qname("FRBRdate"), {"date": meta_date(document.meta.work_date), "name": "generation"})
+    ET.SubElement(
+        work,
+        qname("FRBRdate"),
+        {"date": meta_date(document.meta.work_date), "name": "generation"},
+    )
     ET.SubElement(work, qname("FRBRauthor"), {"href": "#akomize"})
     ET.SubElement(work, qname("FRBRcountry"), {"value": document.meta.country})
     if document.meta.number:
@@ -127,23 +135,55 @@ def _serialize_meta(parent: ET.Element, document: Document) -> None:
         ET.SubElement(work, qname("FRBRsubtype"), {"value": document.meta.subtype})
 
     expression = ET.SubElement(identification, qname("FRBRExpression"))
-    ET.SubElement(expression, qname("FRBRthis"), {"value": _build_expression_uri(document)})
-    ET.SubElement(expression, qname("FRBRuri"), {"value": _build_expression_uri(document)})
+    ET.SubElement(
+        expression,
+        qname("FRBRthis"),
+        {"value": _build_expression_uri(document)},
+    )
+    ET.SubElement(
+        expression,
+        qname("FRBRuri"),
+        {"value": _build_expression_uri(document)},
+    )
     ET.SubElement(
         expression,
         qname("FRBRdate"),
-        {"date": meta_date(document.meta.expression_date or document.meta.work_date), "name": "generation"},
+        {
+            "date": meta_date(
+                document.meta.expression_date or document.meta.work_date
+            ),
+            "name": "generation",
+        },
     )
     ET.SubElement(expression, qname("FRBRauthor"), {"href": "#akomize"})
-    ET.SubElement(expression, qname("FRBRlanguage"), {"language": document.meta.language})
+    ET.SubElement(
+        expression,
+        qname("FRBRlanguage"),
+        {"language": document.meta.language},
+    )
 
     manifestation = ET.SubElement(identification, qname("FRBRManifestation"))
-    ET.SubElement(manifestation, qname("FRBRthis"), {"value": _build_manifestation_uri(document)})
-    ET.SubElement(manifestation, qname("FRBRuri"), {"value": _build_manifestation_uri(document)})
+    ET.SubElement(
+        manifestation,
+        qname("FRBRthis"),
+        {"value": _build_manifestation_uri(document)},
+    )
+    ET.SubElement(
+        manifestation,
+        qname("FRBRuri"),
+        {"value": _build_manifestation_uri(document)},
+    )
     ET.SubElement(
         manifestation,
         qname("FRBRdate"),
-        {"date": meta_date(document.meta.manifestation_date or document.meta.expression_date or document.meta.work_date), "name": "generation"},
+        {
+            "date": meta_date(
+                document.meta.manifestation_date
+                or document.meta.expression_date
+                or document.meta.work_date
+            ),
+            "name": "generation",
+        },
     )
     ET.SubElement(manifestation, qname("FRBRauthor"), {"href": "#akomize"})
     ET.SubElement(manifestation, qname("FRBRformat"), {"value": "application/xml"})

@@ -27,7 +27,9 @@ def test_to_akn_xml_serializes_sections_and_table():
                 num="3.606.1",
                 heading="Basic Cash Assistance",
                 blocks=[
-                    Paragraph(text="The basic cash assistance grant shall be determined."),
+                    Paragraph(
+                        text="The basic cash assistance grant shall be determined."
+                    ),
                     Table(
                         heading="Colorado Works Standards of Assistance Chart",
                         rows=[
