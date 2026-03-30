@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from akomize.enrich import annotate_sections_from_editor_notes
 from akomize.outline import HeadingParser, outline_to_sections, parse_raw_heading
 from akomize.pdf import OutlineItem
 from akomize.profiles.colorado import parse_colorado_heading
@@ -93,13 +94,14 @@ def sections_from_outline(
 ) -> list:
     """Convert outline items using the requested profile."""
     selected = select_profile(items, profile)
-    return outline_to_sections(
+    sections = outline_to_sections(
         items,
         heading_parser=selected.heading_parser,
         page_text_by_page=page_text_by_page,
         page_tables_by_page=page_tables_by_page,
         page_heading_tops_by_page=page_heading_tops_by_page,
     )
+    return annotate_sections_from_editor_notes(sections)
 
 
 __all__ = [

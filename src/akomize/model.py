@@ -72,6 +72,7 @@ class Section:
     children: list[Section] = field(default_factory=list)
     page_start: int | None = None
     page_end: int | None = None
+    effective_date: str | None = None
     source_kind: Literal["bookmark", "heading", "manual", "table", "unknown"] = (
         "unknown"
     )

@@ -62,3 +62,23 @@ def test_to_akn_xml_serializes_sections_and_table():
     assert "Colorado Works Standards of Assistance Chart" in xml
     assert "<table" in xml
     assert "Need Standard" in xml
+
+
+def test_to_akn_xml_serializes_section_effective_date_as_editorial_remark():
+    document = Document(
+        meta=DocumentMeta(title="Colorado Works Program"),
+        body=[
+            Section(
+                eid="sec_3_606_1_f",
+                num="F",
+                heading="Determining Eligibility for Basic Cash Assistance",
+                effective_date="2024-07-01",
+                blocks=[Paragraph(text="Grant standard text.")],
+            )
+        ],
+    )
+
+    xml = to_akn_xml(document)
+
+    assert 'status="editorial"' in xml
+    assert "Effective date: 2024-07-01" in xml

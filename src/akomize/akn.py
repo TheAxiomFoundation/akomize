@@ -99,6 +99,9 @@ def _serialize_section(parent: ET.Element, section: Section) -> None:
     node = ET.SubElement(parent, qname("hcontainer"), attrs)
     _append_text(node, "num", section.num)
     _append_text(node, "heading", section.heading)
+    if section.effective_date:
+        remark = ET.SubElement(node, qname("remark"), {"status": "editorial"})
+        remark.text = f"Effective date: {section.effective_date}"
 
     if section.blocks:
         content = ET.SubElement(node, qname("content"))
