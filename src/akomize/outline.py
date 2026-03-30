@@ -9,6 +9,7 @@ from akomize.model import Paragraph, Section, Table
 from akomize.pdf import OutlineItem, PositionedTable
 
 type HeadingParser = Callable[[str], tuple[str | None, str | None]]
+LETTERED_SUBSECTION_PATTERN = re.compile(r"(?<![A-Za-z0-9])([A-Z])\.\s+")
 
 
 def slugify(value: str) -> str:
@@ -217,7 +218,95 @@ def _outline_item_to_section(
             )
         )
     section.children = children
+    _split_lettered_subsections(section)
     return section
+
+
+def _paragraph_expects_table(text: str) -> bool:
+    normalized = text.strip().lower()
+    return normalized.endswith(":") or "chart" in normalized or "table" in normalized
+
+
+def _split_lettered_paragraph(
+    text: str,
+) -> tuple[str, list[tuple[str, str]]] | None:
+    matches = list(LETTERED_SUBSECTION_PATTERN.finditer(text))
+    if len(matches) < 2:
+        return None
+
+    prefix = text[: matches[0].start()].strip()
+    subsections: list[tuple[str, str]] = []
+    for index, match in enumerate(matches):
+        start = match.end()
+        end = matches[index + 1].start() if index + 1 < len(matches) else len(text)
+        subsection_text = text[start:end].strip()
+        if subsection_text:
+            subsections.append((match.group(1), subsection_text))
+
+    if len(subsections) < 2:
+        return None
+    return prefix, subsections
+
+
+def _split_lettered_subsections(section: Section) -> None:
+    if section.children:
+        return
+
+    parent_blocks: list[Paragraph | Table] = []
+    child_sections: list[Section] = []
+    child_by_num: dict[str, Section] = {}
+    current_child: Section | None = None
+    pending_table_child: Section | None = None
+    saw_subsections = False
+
+    for block in section.blocks:
+        if isinstance(block, Paragraph):
+            split = _split_lettered_paragraph(block.text)
+            if split is None:
+                if current_child is not None and saw_subsections:
+                    current_child.blocks.append(block)
+                else:
+                    parent_blocks.append(block)
+                continue
+
+            saw_subsections = True
+            prefix, subsections = split
+            if prefix:
+                if current_child is not None:
+                    current_child.blocks.append(Paragraph(text=prefix))
+                else:
+                    parent_blocks.append(Paragraph(text=prefix))
+
+            pending_table_child = None
+            for num, subsection_text in subsections:
+                child = child_by_num.get(num)
+                if child is None:
+                    child = Section(
+                        kind="section",
+                        eid=f"{section.eid}_{slugify(num)}" if section.eid else None,
+                        num=num,
+                        page_start=section.page_start,
+                        page_end=section.page_end,
+                        source_kind="heading",
+                    )
+                    child_by_num[num] = child
+                    child_sections.append(child)
+                child.blocks.append(Paragraph(text=subsection_text))
+                current_child = child
+                if _paragraph_expects_table(subsection_text):
+                    pending_table_child = child
+        else:
+            if pending_table_child is not None:
+                pending_table_child.blocks.append(block)
+                pending_table_child = None
+            elif current_child is not None and saw_subsections:
+                current_child.blocks.append(block)
+            else:
+                parent_blocks.append(block)
+
+    if saw_subsections:
+        section.blocks = parent_blocks
+        section.children = child_sections
 
 
 def outline_to_sections(

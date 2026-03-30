@@ -258,3 +258,68 @@ def test_outline_to_sections_filters_same_page_parent_child_tables_by_heading_to
         "Table"
     ]
     assert sections[0].children[0].blocks[0].rows[0].cells[0].text == "R"
+
+
+def test_outline_to_sections_splits_lettered_manual_subsections_into_children():
+    outline = [OutlineItem(title="3.606.1 Basic Cash Assistance", page=1)]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "3.606.1 Basic Cash Assistance",
+                    "A. Payment of Basic Cash Assistance Grants",
+                    "B. Unreimbursed Public Assistance",
+                    "C. Recipient's Right to Decide",
+                ]
+            )
+        ],
+    )
+
+    assert sections[0].blocks == []
+    assert [child.num for child in sections[0].children] == ["A", "B", "C"]
+    assert [child.blocks[0].text for child in sections[0].children] == [
+        "Payment of Basic Cash Assistance Grants",
+        "Unreimbursed Public Assistance",
+        "Recipient's Right to Decide",
+    ]
+
+
+def test_outline_to_sections_keeps_following_table_with_table_introducing_subsection():
+    outline = [OutlineItem(title="3.606.1 Basic Cash Assistance", page=1)]
+    table = table_from_raw_rows(
+        [
+            ["Children", "Grant"],
+            ["1", "165"],
+        ]
+    )
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "3.606.1 Basic Cash Assistance",
+                    (
+                        "F. Determining Eligibility for Basic Cash Assistance Grant "
+                        "Based on the Need Standard:"
+                    ),
+                    "G. Pregnancy Allowance",
+                ]
+            )
+        ],
+        page_tables_by_page=[[table]],
+    )
+
+    assert [child.num for child in sections[0].children] == ["F", "G"]
+    assert [type(block).__name__ for block in sections[0].children[0].blocks] == [
+        "Paragraph",
+        "Table",
+    ]
+    assert sections[0].children[0].blocks[1].rows[1].cells[1].text == "165"
+    assert [type(block).__name__ for block in sections[0].children[1].blocks] == [
+        "Paragraph"
+    ]
