@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from akomize.model import Table, TableCell, TableRow
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(slots=True)
@@ -44,6 +47,11 @@ def _walk_outline(reader: object, items: list[object]) -> list[OutlineItem]:
         try:
             page = reader.get_destination_page_number(item) + 1
         except Exception:
+            logger.warning(
+                "Failed to resolve destination page for outline item %r",
+                title,
+                exc_info=True,
+            )
             page = None
 
         current_parent = OutlineItem(title=title.strip(), page=page)
@@ -57,14 +65,13 @@ def extract_outline(pdf_path: str | Path) -> list[OutlineItem]:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
-        raise RuntimeError(
-            "pypdf is required for PDF outline extraction"
-        ) from exc
+        raise RuntimeError("pypdf is required for PDF outline extraction") from exc
 
     reader = PdfReader(str(pdf_path))
     try:
         outline = reader.outline
     except Exception:
+        logger.warning("Failed to read outline from %s", pdf_path, exc_info=True)
         return []
 
     if not isinstance(outline, list):
@@ -78,9 +85,7 @@ def extract_page_text(pdf_path: str | Path) -> list[str]:
     try:
         from pypdf import PdfReader
     except ImportError as exc:
-        raise RuntimeError(
-            "pypdf is required for PDF text extraction"
-        ) from exc
+        raise RuntimeError("pypdf is required for PDF text extraction") from exc
 
     reader = PdfReader(str(pdf_path))
     pages: list[str] = []
@@ -101,9 +106,7 @@ def table_from_raw_rows(raw_rows: list[list[str | None]]) -> Table | None:
     ]
 
     keep_columns = [
-        index
-        for index in range(width)
-        if any(row[index] for row in normalized_rows)
+        index for index in range(width) if any(row[index] for row in normalized_rows)
     ]
     if not keep_columns:
         return None
@@ -115,9 +118,7 @@ def table_from_raw_rows(raw_rows: list[list[str | None]]) -> Table | None:
             continue
         rows.append(
             TableRow(
-                cells=[
-                    TableCell(text=cell, header=row_index == 0) for cell in cells
-                ]
+                cells=[TableCell(text=cell, header=row_index == 0) for cell in cells]
             )
         )
 
@@ -136,10 +137,7 @@ def should_keep_table(table: Table) -> bool:
         return False
 
     nonempty_cells = sum(
-        1
-        for row in table.rows
-        for cell in row.cells
-        if cell.text.strip()
+        1 for row in table.rows for cell in row.cells if cell.text.strip()
     )
     return nonempty_cells >= 4
 
@@ -209,9 +207,7 @@ def extract_page_tables(pdf_path: str | Path) -> list[list[PositionedTable]]:
     try:
         import pdfplumber
     except ImportError as exc:
-        raise RuntimeError(
-            "pdfplumber is required for PDF table extraction"
-        ) from exc
+        raise RuntimeError("pdfplumber is required for PDF table extraction") from exc
 
     pages: list[list[PositionedTable]] = []
     with pdfplumber.open(str(pdf_path)) as pdf:
@@ -222,8 +218,6 @@ def extract_page_tables(pdf_path: str | Path) -> list[list[PositionedTable]]:
                 if table is not None and should_keep_table(table):
                     top = float(found_table.bbox[1])
                     bottom = float(found_table.bbox[3])
-                    tables.append(
-                        PositionedTable(table=table, top=top, bottom=bottom)
-                    )
+                    tables.append(PositionedTable(table=table, top=top, bottom=bottom))
             pages.append(tables)
     return pages

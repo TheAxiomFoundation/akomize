@@ -287,6 +287,113 @@ def test_outline_to_sections_splits_lettered_manual_subsections_into_children():
     ]
 
 
+def test_outline_to_sections_same_page_siblings_distinct_numbers_shared_word():
+    """Two sibling sections on one page sharing a heading word but distinct numbers.
+
+    The full bookmark title (``"1.0 Duplicate"`` vs ``"2.0 Duplicate"``)
+    differs, so the current first-occurrence anchor match correctly picks out
+    each section's body.
+    """
+    outline = [
+        OutlineItem(title="1.0 Duplicate", page=1),
+        OutlineItem(title="2.0 Duplicate", page=1),
+    ]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "1.0 Duplicate",
+                    "First body",
+                    "2.0 Duplicate",
+                    "Second body",
+                ]
+            )
+        ],
+    )
+
+    assert [block.text for block in sections[0].blocks] == ["First body"]
+    assert [block.text for block in sections[1].blocks] == ["Second body"]
+
+
+def test_outline_to_sections_same_page_siblings_with_identical_titles_is_ambiguous():
+    """Two sections on one page with *identical* bookmark titles.
+
+    This documents a known limitation of the naive ``str.find``-based anchor
+    matching in ``_build_heading_anchors`` / ``_trim_after_anchor`` /
+    ``_trim_before_anchor``: because the titles are identical, both sections
+    resolve to the *first* textual occurrence of the anchor. The first section
+    gets the right body, but the second section's "trim before anchor" step
+    matches the first occurrence (already consumed) and so the second section
+    ends up containing duplicated content.
+
+    NOTE: This test locks in the current (buggy) behavior rather than the
+    desired behavior. Fixing this requires design review — see PR description.
+    """
+    outline = [
+        OutlineItem(title="1.0 Same Heading", page=1),
+        OutlineItem(title="1.0 Same Heading", page=1),
+    ]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "1.0 Same Heading",
+                    "First body",
+                    "1.0 Same Heading",
+                    "Second body",
+                ]
+            )
+        ],
+    )
+
+    assert [block.text for block in sections[0].blocks] == ["First body"]
+    # Currently the second section re-captures the first occurrence. This is
+    # undesirable but is the current behavior; fixing it is tracked as a
+    # separate design task.
+    assert sections[1].blocks[0].text == "First body\n1.0 Same Heading\nSecond body"
+
+
+def test_outline_to_sections_anchor_matches_body_text_before_real_heading():
+    """Anchor-trim matches an earlier textual occurrence of the heading.
+
+    When the heading text happens to appear inside prose above the true
+    heading (e.g. a cross-reference like ``See Section 2.0 Eligibility
+    below``), the naive ``str.find`` logic in ``_trim_first_page_text`` /
+    ``_trim_after_anchor`` matches the body-text occurrence and retains the
+    real heading line inside the section body.
+
+    NOTE: This test locks in the current (buggy) behavior rather than the
+    desired behavior. Fixing it requires design review - see PR description.
+    """
+    outline = [OutlineItem(title="2.0 Eligibility", page=1)]
+
+    sections = outline_to_sections(
+        outline,
+        heading_parser=parse_numbered_heading,
+        page_text_by_page=[
+            "\n".join(
+                [
+                    "See Section 2.0 Eligibility below for details.",
+                    "2.0 Eligibility",
+                    "Actual body starts here.",
+                ]
+            )
+        ],
+    )
+
+    # Current behavior: trims at the first occurrence (inside the prose),
+    # leaving the real heading and body both in the content.
+    assert sections[0].blocks[0].text == (
+        "below for details.\n2.0 Eligibility\nActual body starts here."
+    )
+
+
 def test_outline_to_sections_keeps_following_table_with_table_introducing_subsection():
     outline = [OutlineItem(title="3.606.1 Basic Cash Assistance", page=1)]
     table = table_from_raw_rows(

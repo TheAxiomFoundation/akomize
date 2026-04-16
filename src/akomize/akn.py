@@ -152,9 +152,7 @@ def _serialize_meta(parent: ET.Element, document: Document) -> None:
         expression,
         qname("FRBRdate"),
         {
-            "date": meta_date(
-                document.meta.expression_date or document.meta.work_date
-            ),
+            "date": meta_date(document.meta.expression_date or document.meta.work_date),
             "name": "generation",
         },
     )

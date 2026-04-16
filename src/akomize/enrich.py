@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 
 from akomize.model import Paragraph, Section
 
@@ -66,13 +67,44 @@ def _split_rule_refs(text: str) -> list[str]:
     return [part.strip() for part in normalized.split(",") if part.strip()]
 
 
-def _to_iso_date(value: str) -> str:
-    month, day, year = value.split("/")
-    return f"{year}-{month.zfill(2)}-{day.zfill(2)}"
+_ISO_DATE_FORMATS: tuple[str, ...] = (
+    "%m/%d/%Y",
+    "%Y-%m-%d",
+)
+
+
+def _to_iso_date(value: str | None) -> str | None:
+    """Parse a date string into ``YYYY-MM-DD`` form.
+
+    Accepts ``MM/DD/YYYY``/``M/D/YYYY`` (the common editor-note form) and ISO
+    ``YYYY-MM-DD``. Returns ``None`` for empty, ``None``, or unparseable input
+    instead of raising, so a single malformed note in a PDF cannot crash the
+    whole pipeline.
+    """
+    if value is None:
+        return None
+    stripped = value.strip()
+    if not stripped:
+        return None
+    for fmt in _ISO_DATE_FORMATS:
+        try:
+            return datetime.strptime(stripped, fmt).date().isoformat()
+        except ValueError:
+            continue
+    return None
 
 
 def annotate_sections_from_editor_notes(sections: list[Section]) -> list[Section]:
-    """Attach editor-note effective dates to matching sections when possible."""
+    """Attach editor-note effective dates to matching sections when possible.
+
+    .. note::
+        This function **mutates** ``Section`` objects in-place: when an
+        ``Editor's Notes`` block contains an effective-date entry that resolves
+        to a known section, that section's ``effective_date`` attribute is
+        updated. The returned list is the same list that was passed in. Callers
+        that want to preserve the original sections must deep-copy before
+        calling.
+    """
     note_sections = [section for section in sections if _is_editors_notes(section)]
     if not note_sections:
         return sections
@@ -82,6 +114,8 @@ def annotate_sections_from_editor_notes(sections: list[Section]) -> list[Section
         for paragraph in _iter_note_paragraphs(note_section):
             for match in EFFECTIVE_NOTE_PATTERN.finditer(paragraph):
                 effective_date = _to_iso_date(match.group("date"))
+                if effective_date is None:
+                    continue
                 for rule_ref in _split_rule_refs(match.group("refs")):
                     section = section_map.get(_normalize_rule_ref(rule_ref))
                     if section is None:
