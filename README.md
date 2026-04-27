@@ -1,6 +1,8 @@
 # akomize
 
 `akomize` converts structured legal and regulatory documents into Akoma Ntoso XML.
+Generated XML is a local intermediate for downstream parsing and validation; do not
+commit it to Git or upload it to R2.
 
 The core idea is:
 
@@ -30,7 +32,7 @@ For manuals, regulations, and administrative guidance, we often only have PDFs.
 
 - PDF or HTML in
 - normalized legal structure out
-- then encoding systems like `autorac` operate on stable sections and tables instead of raw pages
+- then AutoRuleSpec and related encoding systems operate on stable sections and tables instead of raw pages
 
 ## CLI
 
