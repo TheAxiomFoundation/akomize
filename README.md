@@ -32,7 +32,7 @@ For manuals, regulations, and administrative guidance, we often only have PDFs.
 
 - PDF or HTML in
 - normalized legal structure out
-- then AutoRuleSpec and related encoding systems operate on stable sections and tables instead of raw pages
+- then Encoder and related encoding systems operate on stable sections and tables instead of raw pages
 
 ## CLI
 
