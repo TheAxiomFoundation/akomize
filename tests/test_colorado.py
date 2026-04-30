@@ -50,7 +50,10 @@ def test_sections_from_outline_applies_latest_effective_date_from_editors_notes(
             "\n".join(
                 [
                     "3.606.1 Basic Cash Assistance",
-                    "F. Determining Eligibility for Basic Cash Assistance Grant Based on the Need Standard:",
+                    (
+                        "F. Determining Eligibility for Basic Cash Assistance "
+                        "Grant Based on the Need Standard:"
+                    ),
                     "G. Pregnancy Allowance",
                 ]
             ),

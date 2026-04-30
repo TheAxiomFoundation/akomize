@@ -75,7 +75,7 @@ This is an early scaffold. It already supports:
 - bookmark extraction from PDFs
 - raw and numbered outline profiles
 - auto-detection between raw and numbered bookmark structures
-- Colorado compatibility as a thin profile alias
+- Colorado-style numbered heading parsing
 
 It does not yet support:
 

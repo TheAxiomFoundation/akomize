@@ -33,7 +33,7 @@ PROFILES: dict[str, OutlineProfile] = {
     ),
     "colorado": OutlineProfile(
         name="colorado",
-        description="Compatibility alias for Colorado-style numbered headings.",
+        description="Parse Colorado-style numbered headings.",
         heading_parser=parse_colorado_heading,
     ),
 }

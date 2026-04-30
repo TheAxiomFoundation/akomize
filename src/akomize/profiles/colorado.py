@@ -1,4 +1,4 @@
-"""Colorado compatibility wrappers over the generic outline pipeline."""
+"""Colorado outline profile over the generic outline pipeline."""
 
 from __future__ import annotations
 
