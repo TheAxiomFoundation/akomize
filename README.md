@@ -1,5 +1,14 @@
 # akomize
 
+> **Archived.** Nothing in `axiom-corpus` or `axiom-encode` consumes this package, and
+> the last change here is from April 2026. Scanned and text PDFs enter the Axiom corpus
+> through `axiom-corpus`'s own extraction (see its `AGENTS.md`, which also keeps durable
+> Akoma Ntoso out of the corpus). For scan-to-Akoma-Ntoso conversion, the Tony Blair
+> Institute's open-source [Codify](https://github.com/TBI-AI-Incubator/codify) covers
+> what this scaffold set out to do; Axiom evaluated it in September 2026
+> ([issue #39](https://github.com/TBI-AI-Incubator/codify/issues/39),
+> [PR #44](https://github.com/TBI-AI-Incubator/codify/pull/44)).
+
 `akomize` converts structured legal and regulatory documents into Akoma Ntoso XML.
 Generated XML is a local intermediate for downstream parsing and validation; do not
 commit it to Git or upload it to R2.
